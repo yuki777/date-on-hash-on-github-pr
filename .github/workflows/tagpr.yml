@@ -1,0 +1,127 @@
+name: tagpr
+
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
+concurrency:
+  group: tagpr
+  cancel-in-progress: false
+
+jobs:
+  tagpr:
+    runs-on: ubuntu-latest
+    env:
+      CWS_EXTENSION_ID: filhglmdegdbgclfohfboelbdkggfngc
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # Without a vX.Y.Z tag, tagpr starts from v0.0.0 and would propose
+      # 0.0.1 for manifest.json. Stop until the baseline tag exists.
+      - name: Require a baseline release tag
+        run: |
+          if ! git ls-remote --exit-code --tags origin 'refs/tags/v*' > /dev/null; then
+            echo "::error::No vX.Y.Z tag found. Create the tag for the current manifest.json version (for example v$(jq -r .version manifest.json)) on main, then re-run this workflow."
+            exit 1
+          fi
+
+      - id: tagpr
+        uses: Songmu/tagpr@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The steps below run only right after a release pull request is merged
+      # and tagpr has created the tag and the GitHub Release.
+
+      - id: package
+        name: Build the extension zip
+        if: steps.tagpr.outputs.tag != ''
+        env:
+          TAG: ${{ steps.tagpr.outputs.tag }}
+        run: |
+          version=$(jq -r .version manifest.json)
+          if [ "v${version}" != "$TAG" ]; then
+            echo "::error::manifest.json version ${version} does not match tag ${TAG}"
+            exit 1
+          fi
+          zip=$(./scripts/package.sh)
+          unzip -l "$zip"
+          echo "zip=${zip}" >> "$GITHUB_OUTPUT"
+
+      - name: Attach the zip to the GitHub Release
+        if: steps.tagpr.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tagpr.outputs.tag }}
+          ZIP: ${{ steps.package.outputs.zip }}
+        run: gh release upload "$TAG" "$ZIP" --clobber --repo "$GITHUB_REPOSITORY"
+
+      - id: cws
+        name: Check Chrome Web Store credentials
+        if: steps.tagpr.outputs.tag != ''
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: |
+          if [ -n "$CWS_PUBLISHER_ID" ] && [ -n "$CWS_CLIENT_ID" ] && [ -n "$CWS_CLIENT_SECRET" ] && [ -n "$CWS_REFRESH_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Chrome Web Store secrets are not set. Skipping the store upload; upload the zip from the GitHub Release by hand."
+          fi
+
+      - name: Upload to the Chrome Web Store and submit for review
+        if: steps.cws.outputs.configured == 'true'
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          ZIP: ${{ steps.package.outputs.zip }}
+        run: |
+          set -euo pipefail
+
+          curl -sS --fail-with-body -o token.json https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=${CWS_CLIENT_ID}" \
+            --data-urlencode "client_secret=${CWS_CLIENT_SECRET}" \
+            --data-urlencode "refresh_token=${CWS_REFRESH_TOKEN}" \
+            --data-urlencode "grant_type=refresh_token" \
+            || { jq -r '.error, .error_description' token.json || true; rm -f token.json; exit 1; }
+          token=$(jq -r .access_token token.json)
+          rm -f token.json
+          echo "::add-mask::${token}"
+
+          api=https://chromewebstore.googleapis.com
+          item="publishers/${CWS_PUBLISHER_ID}/items/${CWS_EXTENSION_ID}"
+          auth="Authorization: Bearer ${token}"
+
+          echo "Uploading ${ZIP}"
+          res=$(curl -sS --fail-with-body -H "$auth" -X POST -T "$ZIP" "${api}/upload/v2/${item}:upload")
+          echo "$res"
+          state=$(jq -r .uploadState <<< "$res")
+
+          for _ in $(seq 1 30); do
+            [ "$state" = "IN_PROGRESS" ] || break
+            sleep 10
+            state=$(curl -sS --fail-with-body -H "$auth" "${api}/v2/${item}:fetchStatus" | jq -r .lastAsyncUploadState)
+            echo "Upload state: ${state}"
+          done
+
+          if [ "$state" != "SUCCEEDED" ]; then
+            echo "::error::Chrome Web Store upload ended in state ${state}"
+            exit 1
+          fi
+
+          echo "Submitting for review"
+          curl -sS --fail-with-body -H "$auth" -H "Content-Type: application/json" \
+            -X POST -d '{}' "${api}/v2/${item}:publish"
+          echo
