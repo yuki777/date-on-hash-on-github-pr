@@ -16,15 +16,9 @@ You can also load the extension locally using the instructions below.
 
 ## Date labels
 
-Labels include both the age of a recent commit and its local timestamp:
+Labels show the commit's local timestamp, such as `Oct 27, 11:33`. GitHub already shows the relative time, such as `2m ago`, in the commit row, so the label does not repeat it.
 
-- Less than one hour old: `17 min ago, Oct 27, 11:33`.
-- At least one hour and less than 24 hours old: `3 hr ago, Oct 27, 08:00`.
-- At least 24 hours old, or dated in the future: `Oct 26, 11:33`.
-
-Minutes and hours are rounded down. Commits less than one minute old show `0 min ago`. The abbreviations `min` and `hr` stay the same for one or more units. A comma separates the relative time from the timestamp. Months use English abbreviations, days have no leading zero, and hours and minutes use two digits in 24-hour time. The label omits the year, seconds, and UTC offset. Hover over it to see the original ISO timestamp.
-
-Labels update once per minute and when you return to the tab. These label updates do not refetch commit data. Timestamps follow your browser's local time zone.
+Months use English abbreviations, days have no leading zero, and hours and minutes use two digits in 24-hour time. The label omits the year, seconds, and UTC offset. Hover over it to see the original ISO timestamp. Timestamps follow your browser's local time zone.
 
 ## CI status icon
 
