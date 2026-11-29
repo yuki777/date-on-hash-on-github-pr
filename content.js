@@ -176,19 +176,9 @@
 
   function formatDate(iso) {
     const date = new Date(iso);
-    const age = Date.now() - date.getTime();
     const pad = (number) => String(number).padStart(2, "0");
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const localDate = `${months[date.getMonth()]} ${date.getDate()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-    if (age >= 0 && age < 60 * 60 * 1000) {
-      const minutes = Math.floor(age / (60 * 1000));
-      return `${minutes} min ago, ${localDate}`;
-    }
-    if (age >= 0 && age < 24 * 60 * 60 * 1000) {
-      const hours = Math.floor(age / (60 * 60 * 1000));
-      return `${hours} hr ago, ${localDate}`;
-    }
-    return localDate;
+    return `${months[date.getMonth()]} ${date.getDate()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
   function removeRecord(record) {
@@ -313,7 +303,7 @@
     setTimeout(scan, 50);
   }
 
-  function refreshDates() {
+  function refreshRecords() {
     if (document.visibilityState !== "visible") return;
     for (const record of records.values()) {
       if (!isCurrent(record) || (record.time && !record.time.isConnected) ||
@@ -322,9 +312,6 @@
         continue;
       }
       loadStatus(record, true);
-      if (!record.time) continue;
-      const label = formatDate(record.time.dateTime);
-      if (record.time.textContent !== label) record.time.textContent = label;
     }
   }
 
@@ -335,7 +322,7 @@
     addEventListener(event, scheduleScan);
   }
   window.navigation?.addEventListener("navigatesuccess", scheduleScan);
-  setInterval(refreshDates, 60 * 1000);
-  document.addEventListener("visibilitychange", refreshDates);
+  setInterval(refreshRecords, 60 * 1000);
+  document.addEventListener("visibilitychange", refreshRecords);
   scheduleScan();
 })();
