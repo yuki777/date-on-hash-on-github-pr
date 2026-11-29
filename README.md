@@ -66,6 +66,22 @@ The extension keeps its processing cache in tab memory. The cache can survive na
 
 Requests are limited to three at a time and time out after 15 seconds. If a date or check status cannot be retrieved, no label or icon is shown. Reload the page to retry.
 
+## Releasing
+
+Releases are automated with [tagpr](https://github.com/Songmu/tagpr) (`.tagpr`, `.github/workflows/tagpr.yml`).
+
+1. Each push to `main` creates or updates a release pull request that bumps `version` in `manifest.json` (patch by default) and updates `CHANGELOG.md`. Add the `tagpr:minor` or `tagpr:major` label to the release pull request, or edit the version in it, to choose a bigger bump.
+2. Merging the release pull request tags `vX.Y.Z` and creates a GitHub Release.
+3. The same workflow builds `date-on-hash-on-github-pr-X.Y.Z.zip` with `scripts/package.sh` and attaches it to the release.
+4. If the Chrome Web Store secrets are set, the workflow also uploads the zip to the store and submits it for review. Otherwise it skips this step, and the zip from the release can be uploaded in the Developer Dashboard.
+
+Repository settings needed:
+
+- **Settings > Actions > General > Workflow permissions**: enable **Allow GitHub Actions to create and approve pull requests**.
+- **Settings > Secrets and variables > Actions** (optional, for the store upload): `CWS_PUBLISHER_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, and `CWS_REFRESH_TOKEN`, created as described in [Use the Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api).
+
+To build the zip locally, run `./scripts/package.sh`. The zip is written to `dist/`.
+
 ## Privacy policy
 
 Read the [published privacy policy](https://yuki777.github.io/date-on-hash-on-github-pr/) or its [Markdown source](docs/privacy-policy.md).

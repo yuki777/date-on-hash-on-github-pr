@@ -1,0 +1,9 @@
+# Release configuration for tagpr (https://github.com/Songmu/tagpr).
+# Each push to main updates a release pull request. Merging it tags vX.Y.Z,
+# creates a GitHub Release, and runs the packaging steps in
+# .github/workflows/tagpr.yml.
+[tagpr]
+	vPrefix = true
+	releaseBranch = main
+	versionFile = manifest.json
+	release = true
