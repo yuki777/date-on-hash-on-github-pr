@@ -199,6 +199,16 @@
     return target?.sha === record.sha && target.node === record.node;
   }
 
+  // The Overview page's commit rows show GitHub's own time ("· 21m ago" or "· Oct 17") after the commit message.
+  // Labels go right after it there; any other hash keeps its label beside the hash.
+  function timestampSlot(record) {
+    if (record.node.tagName === "CODE") return null;
+    const row = record.anchor.closest('[data-testid="timeline-commit-row"]');
+    if (!row) return null;
+    const stamps = [...row.querySelectorAll("relative-time")].filter((node) => !node.closest("dialog") && !record.anchor.contains(node));
+    return stamps.length === 1 ? stamps[0] : null;
+  }
+
   function annotate(record, iso) {
     if (!iso || record.time || !isCurrent(record)) return;
     const time = document.createElement("time");
@@ -206,7 +216,11 @@
     time.dateTime = iso;
     time.title = `Committer date: ${iso}`;
     time.textContent = formatDate(iso);
-    if (record.node.tagName === "CODE") {
+    const slot = timestampSlot(record);
+    if (slot) {
+      time.classList.add("github-pr-commit-date-inline");
+      slot.after(time);
+    } else if (record.node.tagName === "CODE") {
       const group = document.createElement("span");
       group.className = "github-pr-commit-date-group";
       record.node.before(group);
@@ -262,7 +276,11 @@
     }
     element.append(statusIcon(state));
     // A <code> hash sits inside its link, so the icon goes after the link to avoid nesting links.
-    const after = record.node.tagName === "CODE" ? record.anchor : (record.time || record.anchor);
+    const slot = record.time ? null : timestampSlot(record);
+    if (record.time?.classList.contains("github-pr-commit-date-inline") || slot) {
+      element.classList.add("github-pr-commit-ci-inline");
+    }
+    const after = record.node.tagName === "CODE" ? record.anchor : (record.time || slot || record.anchor);
     after.after(element);
     record.status = element;
     record.statusSignature = signature;

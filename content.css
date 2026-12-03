@@ -33,6 +33,12 @@
   line-height: 1;
 }
 
+/* Inside GitHub's timestamp, which already spaces its children with a flex gap. */
+.github-pr-commit-date-inline,
+.github-pr-commit-ci-inline {
+  margin-left: 0;
+}
+
 .github-pr-commit-ci:hover {
   opacity: 0.8;
 }
