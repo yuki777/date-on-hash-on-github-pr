@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.0.15](https://github.com/yuki777/date-on-hash-on-github-pr/compare/v1.0.14...v1.0.15) - 2026-12-03
+
+- Update the README before/after image to the Overview commit rows by @yuki777 in https://github.com/yuki777/date-on-hash-on-github-pr/pull/11
+
 ## [v1.0.14](https://github.com/yuki777/date-on-hash-on-github-pr/compare/v1.0.13...v1.0.14) - 2026-12-03
 
 - Place date labels and CI icons after GitHub's commit time in Overview rows by @yuki777 in https://github.com/yuki777/date-on-hash-on-github-pr/pull/9
