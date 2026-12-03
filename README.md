@@ -2,7 +2,7 @@
 
 Show the committer date beside commit hashes on GitHub pull requests in pale yellow labels, and an icon for each commit's CI status: running, failed, or passed.
 
-![Before and after: commit dates and CI status icons beside commit hashes on a GitHub pull request](https://github.com/yuki777/date-on-hash-on-github-pr/raw/7ef035ab031c0b556665f2edf824bc3eb28991be/images/before-after.png)
+![Before and after: commit dates and CI status icons after GitHub's commit time in pull request commit rows](https://github.com/yuki777/date-on-hash-on-github-pr/raw/a25ed2d1bb3a7b84d08b9aaa1aa4272815a8f827/images/before-after.png)
 
 ## Chrome Web Store
 
